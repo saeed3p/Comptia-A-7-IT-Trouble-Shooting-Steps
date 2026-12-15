@@ -4,7 +4,7 @@
 
 Put the troubleshooting steps in the correct order, then write each step from memory. Finish both levels and earn a personalized certificate screen. No sign-up, no downloads, and no ads. It works on laptops, tablets, and phones.
 
-▶ ▶ **[Play the game](https://saeed3p.github.io/Comptia-A-7-IT-Trouble-Shooting-Steps/)**
+▶ **[Play the game](https://saeed3p.github.io/Comptia-A-7-IT-Trouble-Shooting-Steps/)**
 
 ---
 
