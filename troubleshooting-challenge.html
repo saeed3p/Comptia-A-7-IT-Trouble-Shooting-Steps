@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Troubleshooting Challenge</title>
+<style>
+  :root{
+    --panel:#ffffff; --ink:#0f172a; --muted:#475569; --line:#cbd5e1;
+    --accent:#1d4ed8; --accent-d:#1e3a8a;
+    --ok:#15803d; --ok-bg:#dcfce7; --bad:#b91c1c; --bad-bg:#fee2e2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:linear-gradient(160deg,#0f172a,#1e293b);color:var(--ink);min-height:100vh;padding:24px 16px;line-height:1.45}
+  .wrap{max-width:820px;margin:0 auto}
+  header h1{color:#fff;text-align:center;margin:0 0 16px;font-size:1.9rem;letter-spacing:.5px}
+  .progress{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:22px}
+  .progress .pill{padding:6px 14px;border-radius:999px;background:#334155;color:#cbd5e1;font-size:.9rem;font-weight:600}
+  .progress .pill.done{background:var(--ok);color:#fff}
+  .progress .pill.current{background:#fff;color:var(--ink)}
+  .progress .sep{color:#64748b;font-weight:700}
+  .card{background:var(--panel);border-radius:14px;padding:28px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .hidden{display:none !important}
+  h2{margin-top:0}
+  p.lead{color:var(--muted);margin-top:0}
+  label{font-weight:600;display:block;margin-bottom:6px}
+  input[type=text]{width:100%;padding:12px;font-size:1rem;border:2px solid var(--line);border-radius:8px;font-family:inherit}
+  input[type=text]:focus{outline:none;border-color:var(--accent)}
+  button{font:inherit;cursor:pointer;border:none;border-radius:8px;padding:12px 20px;font-weight:600}
+  button:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+  .btn{background:var(--accent);color:#fff}
+  .btn:hover{background:var(--accent-d)}
+  .btn-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:20px}
+  .err{color:var(--bad);font-weight:600;min-height:1.4em;margin-top:8px}
+  .stat{color:var(--muted);font-weight:600}
+
+  ul.sortable{list-style:none;padding:0;margin:16px 0 0}
+  ul.sortable li{display:flex;align-items:center;gap:10px;background:#f8fafc;border:2px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:grab;user-select:none;-webkit-user-select:none}
+  ul.sortable li.dragging{opacity:.45}
+  ul.sortable li.ok{border-color:var(--ok);background:var(--ok-bg)}
+  ul.sortable li.bad{border-color:var(--bad);background:var(--bad-bg)}
+  .pos{font-weight:700;color:var(--muted);min-width:1.6em}
+  .txt{flex:1}
+  .icon{background:#e2e8f0;color:var(--ink);padding:6px 11px;border-radius:6px}
+  .icon:hover:not(:disabled){background:#cbd5e1}
+  .icon:disabled{opacity:.35;cursor:default}
+
+  .msg{margin-top:16px;padding:12px 14px;border-radius:8px;font-weight:600}
+  .msg.ok{background:var(--ok-bg);color:var(--ok)}
+  .msg.bad{background:var(--bad-bg);color:var(--bad)}
+
+  .step{margin-bottom:16px}
+  .step-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .step input.ok{border-color:var(--ok);background:var(--ok-bg)}
+  .step input.bad{border-color:var(--bad);background:var(--bad-bg)}
+  .hint-btn{background:#e2e8f0;color:var(--ink);padding:6px 12px;font-size:.85rem}
+  .hint-btn:disabled{opacity:.5;cursor:default}
+  .feedback{font-size:.92rem;margin-top:4px;min-height:1.2em}
+  .feedback.bad{color:var(--bad)}
+  .feedback.ok{color:var(--ok)}
+  .hint-text{font-size:.92rem;color:var(--accent-d);font-weight:600}
+
+  .congrats{text-align:center}
+  .congrats h2{font-size:2.2rem;color:var(--accent-d);margin-bottom:6px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:24px 0}
+  .stats div{background:#f1f5f9;border-radius:10px;padding:14px;color:var(--muted);font-weight:600}
+  .stats b{display:block;font-size:1.5rem;color:var(--ink)}
+  .restart-row{text-align:right;margin:-8px 0 12px}
+  .btn-restart{background:#475569;color:#fff;padding:8px 16px;font-size:.9rem}
+  .btn-restart:hover{background:#334155}
+  button:disabled.btn{opacity:.5;cursor:default}
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:10}
+  @media (max-width:520px){.card{padding:18px}header h1{font-size:1.45rem}.congrats h2{font-size:1.7rem}}
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<div class="wrap">
+  <header><h1>Troubleshooting Challenge</h1></header>
+  <nav class="progress" id="progress" aria-label="Progress"></nav>
+  <div class="restart-row hidden" id="restartRow"><button class="btn-restart" id="restartBtn">Restart Game</button></div>
+
+  <!-- START -->
+  <section class="card" id="start">
+    <h2>Welcome</h2>
+    <p class="lead">Show that you know the 7-step IT troubleshooting methodology. In Level 1 you put the steps in order. In Level 2 you write each step from memory. You get 3 chances on each level. If you use all 3 without finishing, the game starts over.</p>
+    <label for="nameInput">Enter your first and last name</label>
+    <input type="text" id="nameInput" autocomplete="name" placeholder="First Last">
+    <div class="err" id="nameErr" role="alert"></div>
+    <div class="btn-row"><button class="btn" id="startBtn">Start</button></div>
+  </section>
+
+  <!-- LEVEL 1 -->
+  <section class="card hidden" id="level1">
+    <h2>Level 1: Put the Steps in Order</h2>
+    <p class="lead">Drag the cards, or use the arrow buttons, to put the steps in the correct order. Then press "Check My Order."</p>
+    <ul class="sortable" id="sortList"></ul>
+    <div class="btn-row">
+      <button class="btn" id="checkOrderBtn">Check My Order</button>
+      <span class="stat">Chances used: <span id="l1Attempts">0</span> of 3</span>
+    </div>
+    <div id="l1Msg" role="status"></div>
+    <div class="btn-row hidden" id="toL2Row"><button class="btn" id="toL2Btn">Go to Level 2</button></div>
+  </section>
+
+  <!-- LEVEL 2 -->
+  <section class="card hidden" id="level2">
+    <h2>Level 2: Write Out Each Step</h2>
+    <p class="lead">Type each step exactly. Capitalization and punctuation do not matter, but every word must be there in the right order.</p>
+    <div id="stepInputs"></div>
+    <div class="btn-row">
+      <button class="btn" id="checkAnswersBtn">Check My Answers</button>
+      <span class="stat">Chances used: <span id="l2Attempts">0</span> of 3</span>
+      <span class="stat">Hints used: <span id="hintCount">0</span></span>
+    </div>
+    <div id="l2Msg" role="status"></div>
+  </section>
+
+  <!-- DONE -->
+  <section class="card congrats hidden" id="done">
+    <h2 id="congratsTitle"></h2>
+    <p class="lead">You have mastered the 7-step IT troubleshooting methodology.</p>
+    <div class="stats">
+      <div>Date<b id="sDate"></b></div>
+      <div>Level 1 attempts<b id="sL1"></b></div>
+      <div>Level 2 attempts<b id="sL2"></b></div>
+      <div>Hints used<b id="sHints"></b></div>
+      <div>Times started over<b id="sRestarts"></b></div>
+    </div>
+    <button class="btn" id="againBtn">Play Again</button>
+  </section>
+</div>
+
+<script>
+const STEPS = [
+  "Identify the problem.",
+  "Establish a theory of probable cause.",
+  "Test the theory to determine the cause.",
+  "Establish a plan of action and identify potential effects.",
+  "Implement the solution or escalate.",
+  "Verify full system functionality and implement preventive measures.",
+  "Document findings, actions, and outcomes."
+];
+const STAGES = ["Start", "Level 1", "Level 2", "Complete"];
+const SECTIONS = ["start", "level1", "level2", "done"];
+const $ = id => document.getElementById(id);
+const MAX_CHANCES = 3;
+const RESTART_DELAY = 3000;
+
+let state;
+function resetState(){
+  state = { name:"", stage:0, l1:0, l2:0, hints:0, hinted:new Set(), l1Done:false, l2Done:false, restarts:0, locked:false };
+}
+
+/* ---------- Navigation ---------- */
+function goTo(stage){
+  // Gatekeeping: cannot skip ahead
+  if (stage >= 2 && !state.l1Done) return;
+  if (stage >= 3 && !state.l2Done) return;
+  state.stage = stage;
+  SECTIONS.forEach((s,i) => $(s).classList.toggle("hidden", i !== stage));
+  $("restartRow").classList.toggle("hidden", stage === 0);
+  renderProgress();
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+function renderProgress(){
+  const nav = $("progress");
+  nav.innerHTML = "";
+  STAGES.forEach((label,i) => {
+    if (i > 0){ const sep = document.createElement("span"); sep.className = "sep"; sep.textContent = ">"; nav.appendChild(sep); }
+    const p = document.createElement("span");
+    p.className = "pill" + (i < state.stage ? " done" : i === state.stage ? " current" : "");
+    p.textContent = label;
+    if (i === state.stage) p.setAttribute("aria-current","step");
+    nav.appendChild(p);
+  });
+}
+
+/* ---------- Start ---------- */
+function startGame(){
+  const name = $("nameInput").value.trim().replace(/\s+/g," ");
+  if (!name){ $("nameErr").textContent = "Please enter your name to begin."; $("nameInput").focus(); return; }
+  $("nameErr").textContent = "";
+  state.name = name;
+  buildLevel1();
+  goTo(1);
+}
+
+/* ---------- Level 1 ---------- */
+function shuffledOrder(){
+  const idx = STEPS.map((_,i) => i);
+  do {
+    for (let i = idx.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [idx[i], idx[j]] = [idx[j], idx[i]];
+    }
+  } while (idx.every((v,i) => v === i));
+  return idx;
+}
+function buildLevel1(){
+  const list = $("sortList");
+  list.innerHTML = "";
+  shuffledOrder().forEach(i => {
+    const li = document.createElement("li");
+    li.draggable = true;
+    li.dataset.idx = i;
+    li.innerHTML = '<span class="pos"></span><span class="txt"></span>' +
+      '<button class="icon up" aria-label="Move up">&#9650;</button>' +
+      '<button class="icon down" aria-label="Move down">&#9660;</button>';
+    li.querySelector(".txt").textContent = STEPS[i];
+    li.querySelector(".up").addEventListener("click", () => moveItem(li, -1));
+    li.querySelector(".down").addEventListener("click", () => moveItem(li, 1));
+    li.addEventListener("dragstart", e => { li.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", ""); });
+    li.addEventListener("dragend", () => { li.classList.remove("dragging"); refreshList(); });
+    list.appendChild(li);
+  });
+  $("l1Attempts").textContent = "0";
+  $("l1Msg").innerHTML = "";
+  $("toL2Row").classList.add("hidden");
+  $("checkOrderBtn").disabled = false;
+  refreshList();
+}
+function moveItem(li, dir){
+  if (state.l1Done) return;
+  const list = $("sortList");
+  if (dir < 0 && li.previousElementSibling) list.insertBefore(li, li.previousElementSibling);
+  else if (dir > 0 && li.nextElementSibling) list.insertBefore(li.nextElementSibling, li);
+  refreshList();
+  li.querySelector(dir < 0 ? ".up" : ".down").focus();
+  if (document.activeElement.disabled) li.querySelector(dir < 0 ? ".down" : ".up").focus();
+}
+function refreshList(){
+  const items = [...$("sortList").children];
+  items.forEach((li,i) => {
+    li.querySelector(".pos").textContent = (i + 1) + ".";
+    li.querySelector(".up").disabled = state.l1Done || i === 0;
+    li.querySelector(".down").disabled = state.l1Done || i === items.length - 1;
+    if (!state.l1Done) li.classList.remove("ok","bad");
+  });
+}
+$("sortList").addEventListener("dragover", e => {
+  e.preventDefault();
+  const list = $("sortList");
+  const dragging = list.querySelector(".dragging");
+  if (!dragging) return;
+  const others = [...list.querySelectorAll("li:not(.dragging)")];
+  const after = others.find(el => { const r = el.getBoundingClientRect(); return e.clientY < r.top + r.height / 2; });
+  if (after) list.insertBefore(dragging, after); else list.appendChild(dragging);
+});
+function checkOrder(){
+  if (state.l1Done || state.locked) return;
+  state.l1++;
+  $("l1Attempts").textContent = state.l1;
+  const items = [...$("sortList").children];
+  let correct = 0;
+  items.forEach((li,i) => {
+    const ok = Number(li.dataset.idx) === i;
+    if (ok) correct++;
+    li.classList.toggle("ok", ok);
+    li.classList.toggle("bad", !ok);
+  });
+  const msg = $("l1Msg");
+  if (correct === STEPS.length){
+    state.l1Done = true;
+    items.forEach(li => li.draggable = false);
+    refreshList();
+    $("checkOrderBtn").disabled = true;
+    msg.innerHTML = '<div class="msg ok">Great work! All 7 steps are in the correct order.</div>';
+    $("toL2Row").classList.remove("hidden");
+    $("toL2Btn").focus();
+  } else {
+    const left = MAX_CHANCES - state.l1;
+    if (left <= 0){
+      msg.innerHTML = '<div class="msg bad">' + correct + ' of 7 steps were in the right place. You used all 3 chances, so the game will start over.</div>';
+      outOfChances();
+    } else {
+      msg.innerHTML = '<div class="msg bad">' + correct + ' of 7 steps are in the right place. Move the red cards and try again. Chances left: ' + left + '.</div>';
+    }
+  }
+}
+
+/* ---------- Level 2 ---------- */
+function normalize(s){
+  return s.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
+}
+function lcs(a, b){
+  const dp = Array.from({length:a.length + 1}, () => new Array(b.length + 1).fill(0));
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++)
+      dp[i][j] = a[i-1] === b[j-1] ? dp[i-1][j-1] + 1 : Math.max(dp[i-1][j], dp[i][j-1]);
+  return dp[a.length][b.length];
+}
+function buildLevel2(){
+  const wrap = $("stepInputs");
+  wrap.innerHTML = "";
+  STEPS.forEach((step,i) => {
+    const div = document.createElement("div");
+    div.className = "step";
+    div.innerHTML =
+      '<div class="step-head"><label for="ans' + i + '">Step ' + (i + 1) + '</label>' +
+      '<button class="hint-btn" id="hint' + i + '">Show Hint</button></div>' +
+      '<input type="text" id="ans' + i + '" autocomplete="off" spellcheck="false">' +
+      '<div class="feedback" id="fb' + i + '" aria-live="polite"></div>';
+    wrap.appendChild(div);
+    div.querySelector(".hint-btn").addEventListener("click", () => showHint(i));
+    div.querySelector("input").addEventListener("keydown", e => { if (e.key === "Enter") checkAnswers(); });
+  });
+  $("l2Attempts").textContent = "0";
+  $("hintCount").textContent = "0";
+  $("l2Msg").innerHTML = "";
+  $("checkAnswersBtn").disabled = false;
+}
+function showHint(i){
+  if (!state.hinted.has(i)){
+    state.hinted.add(i);
+    state.hints++;
+    $("hintCount").textContent = state.hints;
+  }
+  const btn = $("hint" + i);
+  btn.disabled = true;
+  btn.outerHTML = '<span class="hint-text" id="hint' + i + '">Starts with: "' + STEPS[i].split(" ")[0] + '"</span>';
+}
+function checkAnswers(){
+  if (state.l2Done || state.locked) return;
+  state.l2++;
+  $("l2Attempts").textContent = state.l2;
+  let allCorrect = true;
+  STEPS.forEach((step,i) => {
+    const input = $("ans" + i);
+    const fb = $("fb" + i);
+    if (input.readOnly) return; // already locked in
+    const target = normalize(step);
+    const given = normalize(input.value);
+    const ok = given.length === target.length && given.every((w,k) => w === target[k]);
+    if (ok){
+      input.readOnly = true;
+      input.classList.remove("bad"); input.classList.add("ok");
+      fb.className = "feedback ok"; fb.textContent = "Correct!";
+      const h = $("hint" + i); if (h && h.tagName === "BUTTON") h.disabled = true;
+    } else {
+      allCorrect = false;
+      input.classList.remove("ok"); input.classList.add("bad");
+      fb.className = "feedback bad";
+      const matched = given.length ? lcs(given, target) : 0;
+      let text = matched + " of " + target.length + " words correct.";
+      if (given.length > target.length) text += " You have extra words.";
+      fb.textContent = text;
+    }
+  });
+  const msg = $("l2Msg");
+  if (allCorrect){
+    state.l2Done = true;
+    $("checkAnswersBtn").disabled = true;
+    msg.innerHTML = '<div class="msg ok">Perfect! All 7 steps are correct.</div>';
+    setTimeout(finish, 1200);
+  } else {
+    const left = MAX_CHANCES - state.l2;
+    if (left <= 0){
+      msg.innerHTML = '<div class="msg bad">You used all 3 chances, so the game will start over.</div>';
+      outOfChances();
+      return;
+    }
+    msg.innerHTML = '<div class="msg bad">Fix the boxes marked in red and check again. Chances left: ' + left + '.</div>';
+    const firstBad = document.querySelector(".step input.bad");
+    if (firstBad) firstBad.focus();
+  }
+}
+
+/* ---------- Out of chances / restart ---------- */
+let restartTimer = null;
+function outOfChances(){
+  state.locked = true;
+  $("checkOrderBtn").disabled = true;
+  $("checkAnswersBtn").disabled = true;
+  document.querySelectorAll("#sortList button, #stepInputs button").forEach(b => b.disabled = true);
+  document.querySelectorAll("#sortList li").forEach(li => li.draggable = false);
+  document.querySelectorAll("#stepInputs input").forEach(i => i.readOnly = true);
+  restartTimer = setTimeout(startOverAtLevel1, RESTART_DELAY);
+}
+function startOverAtLevel1(){
+  // Keep the student's name and count the restart; everything else resets.
+  restartTimer = null;
+  const name = state.name, restarts = state.restarts + 1;
+  resetState();
+  state.name = name;
+  state.restarts = restarts;
+  buildLevel1();
+  goTo(1);
+}
+function restartGame(){
+  if (!confirm("Restart the game from the beginning? Your progress will be lost.")) return;
+  clearTimeout(restartTimer); restartTimer = null;
+  stopConfetti();
+  resetState();
+  $("nameInput").value = "";
+  goTo(0);
+  $("nameInput").focus();
+}
+
+/* ---------- Finish ---------- */
+function finish(){
+  $("congratsTitle").textContent = "Congratulations, " + state.name + "!";
+  $("sDate").textContent = new Date().toLocaleDateString("en-US", {year:"numeric", month:"long", day:"numeric"});
+  $("sL1").textContent = state.l1;
+  $("sL2").textContent = state.l2;
+  $("sHints").textContent = state.hints;
+  $("sRestarts").textContent = state.restarts;
+  goTo(3);
+  launchConfetti();
+}
+
+/* ---------- Confetti ---------- */
+let confettiRun = 0;
+function launchConfetti(){
+  const canvas = $("confetti"), ctx = canvas.getContext("2d");
+  const run = ++confettiRun;
+  const resize = () => { canvas.width = innerWidth; canvas.height = innerHeight; };
+  resize(); addEventListener("resize", resize);
+  const colors = ["#1d4ed8","#15803d","#f59e0b","#dc2626","#7c3aed","#0891b2"];
+  const parts = Array.from({length:180}, () => ({
+    x: Math.random() * canvas.width, y: -20 - Math.random() * canvas.height,
+    w: 6 + Math.random() * 6, h: 8 + Math.random() * 8,
+    vy: 2 + Math.random() * 3, vx: -1.5 + Math.random() * 3,
+    r: Math.random() * Math.PI, vr: -0.1 + Math.random() * 0.2,
+    c: colors[Math.floor(Math.random() * colors.length)]
+  }));
+  const start = performance.now();
+  (function frame(t){
+    if (run !== confettiRun) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const elapsed = t - start;
+    parts.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      if (p.y > canvas.height + 20 && elapsed < 4000){ p.y = -20; p.x = Math.random() * canvas.width; }
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+      ctx.fillStyle = p.c; ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h); ctx.restore();
+    });
+    if (elapsed < 8000) requestAnimationFrame(frame);
+    else { ctx.clearRect(0, 0, canvas.width, canvas.height); removeEventListener("resize", resize); }
+  })(start);
+}
+function stopConfetti(){
+  confettiRun++;
+  const c = $("confetti"); c.getContext("2d").clearRect(0, 0, c.width, c.height);
+}
+
+/* ---------- Wiring ---------- */
+$("startBtn").addEventListener("click", startGame);
+$("nameInput").addEventListener("keydown", e => { if (e.key === "Enter") startGame(); });
+$("checkOrderBtn").addEventListener("click", checkOrder);
+$("toL2Btn").addEventListener("click", () => { buildLevel2(); goTo(2); $("ans0").focus(); });
+$("checkAnswersBtn").addEventListener("click", checkAnswers);
+$("restartBtn").addEventListener("click", restartGame);
+$("againBtn").addEventListener("click", () => {
+  stopConfetti();
+  resetState();
+  $("nameInput").value = "";
+  goTo(0);
+  $("nameInput").focus();
+});
+
+resetState();
+goTo(0);
+</script>
+</body>
+</html>
